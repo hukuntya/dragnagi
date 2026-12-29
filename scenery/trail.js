@@ -1,0 +1,11 @@
+const HEAD=o=>`
+  float rutS = 0., pud = 0.; vec3 rutG = vec3(0.);
+  if (open > .5 && under < .5) {
+    float a1 = vn(wp * .33 + 3.), a2 = vn(wp * 1.25 + 9.), a3 = vn(wp * 4.7), sd = (cav - .5) * ${o.scale.toFixed(1)}, on = step(.004, abs(cav - .5)) * step(abs(cav - .5), .42);
+    float wb = (vn(vec3(wp.x * .05, 3., wp.z * .05)) - .5) * 8. + (a1 - .5) * 1.1, q = sd + wb, rd = min(abs(abs(q - 3.3) - 1.0), abs(abs(q + 3.7) - 1.1)); rutS = on * (1. - smoothstep(.12, .62, rd + (a2 - .5) * .35)) * smoothstep(.35, .55, vn(vec3(wp.x * .035 + 7., 5., wp.z * .035)));
+    float isl = smoothstep(.56, .64, vn(wp * .15 + 30.) * .62 + a2 * .26 + a3 * .12) * (1. - rutS) * ${o.isles.toFixed(2)};
+    fl = smoothstep(.42, .60, ${o.isles>0?"":"fl * 1.02 + ((a2 - .5) * .22 + (a3 - .5) * .30) * step(.02, fl) + 0. * "}(fl * (.80 - .62 * isl) + (a1 - .5) * .42 + (a2 - .5) * .46 + (a3 - .5) * .26 + rutS * .5 * smoothstep(.05, .4, fl)));
+    rutS *= fl; float lo = rutS * .30 + (1. - vn(wp * .21 + 70.)) * .62 + (1. - a1) * .22; pud = fl * wetK * smoothstep(.62, .67, lo);
+    vec2 g2 = vec2(dFdx(sd), dFdy(sd)); vec3 e = dx * g2.x + dy * g2.y; float l = length(e); if (l > 1e-6) rutG = e / l * sign(q) * rutS * (1. - rutS) * 4.;
+  }
+`;const TAIL=` alb *= mix(1., .66, rutS * RUT); alb *= mix(1., .82 + .36 * vn(wp * .9 + 50.), fl); n = normalize(n + rutG * .22 * RUT); alb *= mix(1., .55, max(pud, fl * wetK * .55)); rough = mix(rough * mix(1., .72, fl * wetK), .05, pud); n = normalize(mix(n, vec3(0., 1., 0.), pud * .94));`;export function trail(w,o={}){o={isles:1,scale:32,ruts:1,...o};const wet={value:0},mats=new Set(w.chunks.map(c=>c.material).filter(m=>m.fragmentShader&&m.defines.SCAN===void 0&&m.defines.METAL===void 0&&m.defines.TUBE===void 0));for(const m of mats){let f=m.fragmentShader;const a="  if (open > .5) { // 屋外",b="gCol(alb, 2, fl);",v="void main(){";if(f.split(a).length!==2||f.split(b).length!==2){console.warn("道の材質を差し替えられません（gfx の版が変わりました）");continue}const k=f.lastIndexOf("#ifndef TUBE",f.indexOf(a)),i=f.lastIndexOf(v,k);f=f.slice(0,k)+HEAD(o).trimStart()+f.slice(k);f=f.replace(b,()=>b+TAIL.replaceAll("RUT",o.ruts.toFixed(2)));m.fragmentShader=f.slice(0,i)+"uniform float wetK;\n"+f.slice(i);m.uniforms.wetK=wet;m.needsUpdate=true}return wet}

@@ -1,0 +1,1 @@
+export function createStory(K){return{laps:K.data.laps||2,k:0,act:0,at(lap,s){const n=Math.max(1,this.laps),l=Math.min(n-1,Math.max(0,lap));this.k=lap>=n?1:Math.min(1,(l+s/K.LEN)/(n-.3));this.act=n>1&&l===n-1?2:this.k>.35?1:0;return this}}}
